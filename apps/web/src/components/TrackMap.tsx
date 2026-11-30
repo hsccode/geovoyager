@@ -10,19 +10,41 @@ L.Icon.Default.mergeOptions({
   shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
 })
 
-const TILE_LAYERS: Record<string, { url: string; attribution: string }> = {
+// MapTiler 需要免费 API key（https://cloud.maptiler.com），未配置时自动回退到免密钥的 OSM/CARTO 瓦片
+const MAPTILER_KEY = import.meta.env.VITE_MAPTILER_KEY as string | undefined
+
+type LayerCfg = { url: string; attribution: string }
+
+const FREE_LAYERS: Record<string, LayerCfg> = {
   dark: {
     url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
     attribution: '&copy; OpenStreetMap &copy; CARTO',
   },
   light: {
-    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-    attribution: '&copy; OpenStreetMap contributors',
+    url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+    attribution: '&copy; OpenStreetMap &copy; CARTO',
   },
   satellite: {
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     attribution: '&copy; Esri',
   },
+}
+
+const MAPTILER_LAYERS: Record<string, LayerCfg> = {
+  dark: {
+    url: `https://api.maptiler.com/maps/dataviz-dark/{z}/{x}/{y}p.png?key=${MAPTILER_KEY}`,
+    attribution: '&copy; MapTiler &copy; OpenStreetMap',
+  },
+  light: {
+    url: `https://api.maptiler.com/maps/dataviz/{z}/{x}/{y}p.png?key=${MAPTILER_KEY}`,
+    attribution: '&copy; MapTiler &copy; OpenStreetMap',
+  },
+  satellite: FREE_LAYERS.satellite, // 卫星图继续用 Esri，无需密钥
+}
+
+function resolveLayer(style: string): LayerCfg {
+  if (MAPTILER_KEY) return MAPTILER_LAYERS[style] ?? MAPTILER_LAYERS.dark
+  return FREE_LAYERS[style] ?? FREE_LAYERS.dark
 }
 
 interface Props {
@@ -62,7 +84,7 @@ export default function TrackMap({ points, mapStyle = 'dark', className }: Props
     const map = mapRef.current
     if (!map) return
     if (tileRef.current) map.removeLayer(tileRef.current)
-    const cfg = TILE_LAYERS[mapStyle] ?? TILE_LAYERS.dark
+    const cfg = resolveLayer(mapStyle)
     tileRef.current = L.tileLayer(cfg.url, { attribution: cfg.attribution ?? cfg.attribution, maxZoom: 19 }).addTo(map)
   }, [mapStyle])
 
