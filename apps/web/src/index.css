@@ -1,0 +1,7 @@
+@import 'tailwindcss';
+
+/* Leaflet 容器需要显式高度 */
+.leaflet-container {
+  height: 100%;
+  width: 100%;
+}
