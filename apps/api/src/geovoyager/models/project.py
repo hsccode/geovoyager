@@ -1,4 +1,6 @@
-from sqlalchemy import String, Text
+import uuid
+
+from sqlalchemy import String, Text, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 
 from geovoyager.db.base import (
@@ -12,6 +14,13 @@ from geovoyager.db.base import (
 class Project(UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin, Base):
     """轨迹项目"""
     __tablename__ = "projects"
+
+    """所有者外键"""
+    owner_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True
+    )
 
     name: Mapped[str] = mapped_column(String(200), nullable=False, index=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)

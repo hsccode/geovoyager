@@ -21,6 +21,7 @@ class ProjectUpdate(BaseModel):
 
 class ProjectRead(BaseModel):
     id: uuid.UUID
+    owner_id: uuid.UUID
     name: str
     description: str | None
     map_style: str

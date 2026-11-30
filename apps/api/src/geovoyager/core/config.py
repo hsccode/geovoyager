@@ -39,6 +39,12 @@ class Settings(BaseSettings):  # ⚠️ 注意：这里必须是 BaseSettings
     database_url: str | None = None
     redis_url: str | None = None
 
+    # JWT 配置
+    jwt_secret_key: str = "your-super-secret-key-change-in-prod"  # 生产环境必须换！
+    jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = 30
+    refresh_token_expire_days: int = 7
+
     @property
     def is_prod(self) -> bool:
         return self.app.env in ("staging", "prod")

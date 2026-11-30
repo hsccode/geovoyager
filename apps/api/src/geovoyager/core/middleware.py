@@ -15,6 +15,8 @@ REQUEST_ID_HEADER = "X-Request-ID"
 
 
 class RequestContextMiddleware(BaseHTTPMiddleware):
+    """给请求头上加一个请求的id，并且记录请求时间"""
+
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         request_id = request.headers.get(REQUEST_ID_HEADER) or uuid4().hex
         request.state.request_id = request_id
@@ -27,9 +29,15 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
         start = time.perf_counter()
         try:
             response = await call_next(request)
+        except Exception as exc:
+            # 关键：记录真正的异常堆栈
+            logger.exception("http.request.failed", exc_info=exc)
+            raise  # 重新抛出，让 FastAPI 的全局异常处理器接管
         finally:
             duration_ms = round((time.perf_counter() - start) * 1000, 2)
-            logger.info("http.request.finished", duration_ms=duration_ms, status_code=response.status_code)
+            # 安全地获取 status_code
+            status_code = getattr(response, "status_code", "error") if 'response' in locals() else "error"
+            logger.info("http.request.finished", duration_ms=duration_ms, status_code=status_code)
 
         response.headers[REQUEST_ID_HEADER] = request_id
         return response

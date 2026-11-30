@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 
+from geovoyager.api.v1.endpoints import projects, auth, tracks
 from geovoyager.core.errors import NotFoundError
 from geovoyager.schemas.common import ApiResponse
 
@@ -19,3 +20,9 @@ async def debug_not_found() -> None:
 @api_router.get("/_debug/boom", include_in_schema=False)
 async def debug_boom() -> None:
     raise RuntimeError("模拟未预期的系统级崩溃")
+
+
+# 注册业务路由
+api_router.include_router(auth.router)
+api_router.include_router(projects.router)
+api_router.include_router(tracks.router)
